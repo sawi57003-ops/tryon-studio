@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TryOn Studio — Virtual Try-On & Styling</title>
+<style>
+  :root{--bg:#14100e;--card:#201914;--ink:#f5ead9;--muted:#b8a88f;--gold:#d4a24e;--gold2:#f0c979;--line:#3a2d20;--err:#ff8a7a}
+  *{box-sizing:border-box} body{margin:0;font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1000px 500px at 50% -10%,#3a2a16,var(--bg));color:var(--ink)}
+  header{text-align:center;padding:36px 16px 8px} h1{margin:0;font-size:clamp(30px,6vw,48px);letter-spacing:.04em}
+  h1 span{color:var(--gold2)} .sub{color:var(--muted);font-style:italic;margin-top:6px}
+  main{max-width:1020px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+  h2{margin:0 0 14px;font-size:19px} h2 b{color:var(--gold)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;min-height:300px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);cursor:pointer;overflow:hidden;background:#181210}
+  .drop img{width:100%;height:100%;max-height:420px;object-fit:cover;display:block}
+  .wardrobe{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .item{border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;background:#181210}
+  .item img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+  .item p{margin:8px 10px;font-size:14px}.item small{color:var(--muted)}
+  .item.sel{border-color:var(--gold);box-shadow:0 0 0 2px #d4a24e55}
+  label.consent{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:14px}
+  button{background:linear-gradient(180deg,var(--gold2),var(--gold));border:0;color:#241a0c;font:inherit;font-weight:bold;font-size:17px;padding:14px 28px;border-radius:999px;cursor:pointer;width:100%}
+  button:disabled{opacity:.45;cursor:wait}
+  .err{color:var(--err);min-height:20px;text-align:center}
+  .result{display:none}.result img{width:100%;border-radius:12px;display:block}
+  .tips{color:var(--muted);line-height:1.65}.tips b{color:var(--ink)}
+  .spin{display:none;text-align:center;color:var(--gold2);font-style:italic}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding-bottom:30px}
+  a.dl{display:block;text-align:center;margin-top:12px;color:var(--gold2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>TryOn <span>Studio</span></h1>
+  <div class="sub">Coba outfit-nya dulu, baru beli. Virtual try-on + saran styling.</div>
+</header>
+<main>
+  <section class="card">
+    <h2><b>1.</b> Foto kamu</h2>
+    <div class="drop" id="personDrop"><div>Ketuk untuk upload foto badan<br><small>JPEG/PNG, badan terlihat jelas, cahaya cukup</small></div></div>
+    <input type="file" id="personFile" accept="image/jpeg,image/png" hidden>
+  </section>
+
+  <section class="card">
+    <h2><b>2.</b> Pilih outfit dari wardrobe</h2>
+    <div class="wardrobe" id="wardrobe"></div>
+    <p style="color:var(--muted);font-size:14px">Atau upload foto pakaian sendiri:</p>
+    <div class="drop" id="garmentDrop" style="min-height:160px"><div>Ketuk untuk upload foto pakaian</div></div>
+    <input type="file" id="garmentFile" accept="image/jpeg,image/png" hidden>
+  </section>
+
+  <section class="card">
+    <h2><b>3.</b> Gas try-on</h2>
+    <label class="consent"><input type="checkbox" id="consent">
+      <span>Saya setuju foto saya diproses untuk virtual try-on ini.</span></label>
+    <p></p>
+    <button id="go" disabled>Coba Sekarang</button>
+    <p class="spin" id="spin">AI lagi masang outfit-nya ke foto kamu… biasanya 30–90 detik.</p>
+    <p class="err" id="err"></p>
+  </section>
+
+  <section class="card result" id="resultCard">
+    <h2>Hasilnya</h2>
+    <img id="resultImg" alt="Hasil virtual try-on">
+    <a class="dl" id="dl" download="tryon-result.jpg">Download hasil</a>
+    <div class="tips" id="tips"></div>
+  </section>
+</main>
+<footer>TryOn Studio · HackTheFashion Global'26 · Powered by Clothsy AI</footer>
+<script>
+const $=id=>document.getElementById(id);
+let personImage=null, garmentImage=null, garmentId=null, wardrobe=[];
+
+const TIPS={
+  pesta:"<b>Saran styling:</b> padukan dengan heels nude dan clutch emas kecil. Rambut disanggul rapi biar garis leher dress-nya menonjol, aksesoris cukup anting drop — jangan ramai, dress-nya sudah jadi bintang.",
+  kondangan:"<b>Saran styling:</b> bawahan kain batik atau songket warna krem-emas, selendang tipis di bahu, dan sanggul modern. Sepatu selop tertutup warna nude bikin look-nya anggun tanpa berlebihan.",
+  kantor:"<b>Saran styling:</b> celana bahan hitam atau navy, sepatu pantofel cokelat tua, jam tangan kulit. Kancing atas boleh dibuka satu kalau acaranya santai; masukkan kemeja untuk kesan rapi.",
+  custom:"<b>Saran styling:</b> seimbangkan warna outfit dengan bawahan netral (hitam, putih, atau denim gelap), lalu tambahkan satu aksesoris penegas. Foto hasil try-on ini bisa kamu kirim ke teman buat minta pendapat sebelum beli."
+};
+
+function readFile(file,cb){
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const scale=Math.min(1,1280/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg',0.9));
+  };
+  img.src=url;
+}
+function bindDrop(dropId,fileId,onPick){
+  $(dropId).onclick=()=>$(fileId).click();
+  $(fileId).onchange=e=>{const f=e.target.files[0]; if(!f)return;
+    readFile(f,data=>{$(dropId).innerHTML=`<img src="${data}">`; onPick(data); refresh();});};
+}
+bindDrop('personDrop','personFile',d=>personImage=d);
+bindDrop('garmentDrop','garmentFile',d=>{garmentImage=d; garmentId=null;
+  document.querySelectorAll('.item').forEach(el=>el.classList.remove('sel'));});
+
+fetch('/api/wardrobe').then(r=>r.json()).then(items=>{
+  wardrobe=items;
+  $('wardrobe').innerHTML=items.map(w=>`
+    <div class="item" data-id="${w.id}"><img src="${w.image}" alt="${w.title}">
+    <p>${w.title}<br><small>${w.occasion} · ${w.palette.join(' / ')}</small></p></div>`).join('');
+  document.querySelectorAll('.item').forEach(el=>el.onclick=()=>{
+    document.querySelectorAll('.item').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel'); garmentId=el.dataset.id; garmentImage=null;
+    $('garmentDrop').innerHTML='<div>Ketuk untuk upload foto pakaian</div>'; refresh();
+  });
+});
+
+function refresh(){
+  $('go').disabled=!(personImage&&(garmentId||garmentImage)&&$('consent').checked);
+}
+$('consent').onchange=refresh;
+
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('spin').style.display='block'; $('err').textContent='';
+  try{
+    const r=await fetch('/api/tryon',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({personImage,garmentId,garmentImage,consent:true})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'Gagal, coba lagi ya.');
+    $('resultImg').src=data.resultUrl; $('dl').href=data.resultUrl;
+    const w=wardrobe.find(x=>x.id===garmentId);
+    $('tips').innerHTML=TIPS[w?w.occasion:'custom'];
+    $('resultCard').style.display='block';
+    $('resultCard').scrollIntoView({behavior:'smooth'});
+  }catch(e){ $('err').textContent=e.message; }
+  $('spin').style.display='none'; refresh();
+};
+</script>
+</body>
+</html>

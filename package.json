@@ -1,0 +1,15 @@
+{
+  "name": "tryon-studio",
+  "version": "1.0.0",
+  "description": "Virtual try-on + wardrobe + styling, powered by Clothsy AI (HackTheFashion Global 26)",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "clothsy-ai": "^0.1.1"
+  }
+}

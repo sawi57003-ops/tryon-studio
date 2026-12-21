@@ -1,0 +1,5 @@
+node_modules/
+clothsy-api-key.txt
+.env
+.env.local
+.vercel
