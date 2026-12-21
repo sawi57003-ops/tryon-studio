@@ -3,3 +3,4 @@ clothsy-api-key.txt
 .env
 .env.local
 .vercel
+.env*

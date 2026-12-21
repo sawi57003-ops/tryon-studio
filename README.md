@@ -2,6 +2,8 @@
 
 HackTheFashion Global'26 entry (Devpost, deadline 31 Dec 2026).
 
+Live demo: https://sonic-gold-rghdgvj.tmp.now
+
 Virtual try-on web app powered by the Clothsy AI API: upload your photo,
 pick an outfit from the wardrobe (emerald dress, modern maroon kebaya,
 navy mega-mendung batik shirt) or upload your own garment photo, and get
